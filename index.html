@@ -102,6 +102,24 @@
   .ttt-cell.o { color: var(--cobalt); }
   .ttt-cell:disabled { cursor: default; }
   @media (max-width: 560px) { .bar { flex-wrap: wrap; } #address-form { order: 9; flex-basis: 100%; } }
+
+  /* ---------- AI helper ---------- */
+  #ai { position: absolute; inset: 0; z-index: 5; background: var(--paper); overflow: auto; padding: 18px 14px 20px; display: flex; flex-direction: column; }
+  #ai .g-top { justify-content: space-between; max-width: 760px; width: 100%; margin: 0 auto 14px; }
+  #ai .g-top button, #ai-load, #ai-form button { font: inherit; font-weight: 700; padding: 9px 18px; border: 2px solid var(--cobalt); border-radius: 999px; background: var(--cobalt); color: #fff; cursor: pointer; }
+  #ai .g-top button { background: #fff; color: var(--ink); border-color: var(--line); }
+  #ai-load:disabled, #ai-form button:disabled { opacity: .5; cursor: default; }
+  #ai-setup, #ai-chat { max-width: 760px; width: 100%; margin: 0 auto; }
+  #ai-setup p { line-height: 1.5; }
+  #ai-prog { margin-top: 14px; font-size: .95rem; color: #4a4f73; word-break: break-word; }
+  #ai-chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #ai-log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 12px; }
+  .ai-msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .ai-msg.me { align-self: flex-end; background: var(--cobalt); color: #fff; }
+  .ai-msg.bot { align-self: flex-start; background: #fff; border: 2px solid var(--line); }
+  #ai-form { display: flex; gap: 8px; }
+  #ai-input { flex: 1; min-width: 0; font: inherit; padding: 11px 14px; border: 2px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); }
+  #ai-input:focus { border-color: var(--cobalt); }
   @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
 </style>
 </head>
@@ -145,9 +163,10 @@
     <button id="btn-reload" title="Reload" aria-label="Reload">&#8635;</button>
     <button id="btn-home" title="Home" aria-label="Home">Home</button>
     <form id="address-form">
-      <input id="address" type="text" placeholder="Search DuckDuckGo or type a web address" aria-label="Address" autocomplete="off" spellcheck="false">
+      <input id="address" type="text" placeholder="Type a web address or search Wikipedia" aria-label="Address" autocomplete="off" spellcheck="false">
     </form>
     <button class="go" id="btn-go" title="Go">Go</button>
+    <button id="btn-ai" title="AI helper">AI</button>
     <button id="btn-games" title="Games">Games</button>
     <button id="btn-lock" title="Lock" aria-label="Lock">Lock</button>
   </div>
@@ -163,6 +182,18 @@
       </div>
       <div id="g-body"></div>
     </section>
+    <section id="ai" hidden aria-label="AI study helper">
+      <div class="g-top"><strong>AI study helper</strong><button type="button" id="ai-close">Back to browser</button></div>
+      <div id="ai-setup">
+        <p>This AI runs inside your own browser, so it is free and nothing you type is sent to a server. The first time, it downloads a small model (roughly 700 MB), which can take a few minutes. It needs a recent Chrome or Edge on a computer that supports WebGPU.</p>
+        <button type="button" id="ai-load">Load the AI</button>
+        <div id="ai-prog" role="status"></div>
+      </div>
+      <div id="ai-chat" hidden>
+        <div id="ai-log" aria-live="polite"></div>
+        <form id="ai-form" autocomplete="off"><input id="ai-input" type="text" placeholder="Ask a question" aria-label="Your message"><button type="submit">Send</button></form>
+      </div>
+    </section>
   </div>
   <div id="note">Page blank or refused to load? Many sites block being shown inside other pages. <a id="open-tab" href="#" target="_blank" rel="noopener noreferrer">Open this page in a new tab</a></div>
 </div>
@@ -176,7 +207,7 @@
   // To make your own: open README steps, or run in a terminal:  printf 'yourcode' | sha256sum
   var CODE_HASH = "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5";
   var HOME_URL = "https://en.wikipedia.org/wiki/Special:Random";
-  var SEARCH_URL = "https://duckduckgo.com/?q=";
+  var SEARCH_URL = "https://en.wikipedia.org/w/index.php?search=";
 
   var $ = function (id) { return document.getElementById(id); };
   var lock = $("lock"), browser = $("browser"), frame = $("frame"),
@@ -197,6 +228,7 @@
   }
   function relock() {
     if (typeof closeGames === "function") closeGames();
+    if (typeof closeAI === "function") closeAI();
     try { sessionStorage.removeItem("lockbox-open"); } catch (e) {}
     frame.src = "about:blank"; stack = []; pos = -1;
     browser.hidden = true; lock.hidden = false; document.title = "StudyNest | Flashcards, Study Guides & Practice Tests";
@@ -227,7 +259,7 @@
     if (!text) return;
     var u = toUrl(text);
     if (u) navigate(u);
-    else window.open(SEARCH_URL + encodeURIComponent(text), "_blank", "noopener");
+    else navigate(SEARCH_URL + encodeURIComponent(text));
   }
 
   function show(url) {
@@ -420,12 +452,70 @@
     if (stopGame) { stopGame(); stopGame = null; }
     gBody.innerHTML = "";
   }
-  $("btn-games").addEventListener("click", function () { if (gamesEl.hidden) { gamesEl.hidden = false; startGame(curGame); } else closeGames(); });
+  $("btn-games").addEventListener("click", function () { if (gamesEl.hidden) { if (typeof closeAI === "function") closeAI(); gamesEl.hidden = false; startGame(curGame); } else closeGames(); });
   $("g-close").addEventListener("click", closeGames);
   document.querySelectorAll(".g-tabs button").forEach(function (b) {
     b.addEventListener("click", function () { startGame(b.getAttribute("data-game")); });
   });
   // =========================================
+
+
+  // ================= AI HELPER =================
+  var aiEl = $("ai"), aiEngine = null, aiBusy = false;
+  var aiHistory = [{ role: "system", content: "You are a friendly, clear study helper. Explain things simply, give short examples, and keep answers concise. If you are unsure, say so." }];
+  function closeAI() { aiEl.hidden = true; }
+  function aiAdd(cls, text) {
+    var d = document.createElement("div"); d.className = "ai-msg " + cls; d.textContent = text;
+    var log = $("ai-log"); log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+  }
+  $("btn-ai").addEventListener("click", function () {
+    if (aiEl.hidden) { closeGames(); aiEl.hidden = false; } else closeAI();
+  });
+  $("ai-close").addEventListener("click", closeAI);
+  $("ai-load").addEventListener("click", function () {
+    var btn = $("ai-load"), prog = $("ai-prog");
+    if (!navigator.gpu) {
+      prog.textContent = "This browser does not support WebGPU, which the AI needs. Try the latest Chrome or Edge on a computer.";
+      return;
+    }
+    btn.disabled = true; prog.textContent = "Starting download...";
+    import("https://esm.run/@mlc-ai/web-llm").then(function (w) {
+      return w.CreateMLCEngine("Llama-3.2-1B-Instruct-q4f16_1-MLC", {
+        initProgressCallback: function (r) { prog.textContent = r.text; }
+      });
+    }).then(function (e) {
+      aiEngine = e; $("ai-setup").hidden = true; $("ai-chat").hidden = false;
+      aiAdd("bot", "Hi! I'm your study helper. Ask me about any topic, or ask me to quiz you.");
+      $("ai-input").focus();
+    }).catch(function (err) {
+      prog.textContent = "Couldn't load the AI: " + ((err && err.message) || err) + ". Your network may be blocking the download.";
+      btn.disabled = false;
+    });
+  });
+  $("ai-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = $("ai-input"), text = input.value.trim();
+    if (!text || !aiEngine || aiBusy) return;
+    input.value = ""; aiBusy = true; $("ai-form").querySelector("button").disabled = true;
+    aiAdd("me", text); aiHistory.push({ role: "user", content: text });
+    var bubble = aiAdd("bot", "...");
+    (async function () {
+      var reply = "";
+      try {
+        var stream = await aiEngine.chat.completions.create({ messages: aiHistory, stream: true, max_tokens: 600 });
+        for await (var chunk of stream) {
+          reply += (chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content) || "";
+          bubble.textContent = reply || "...";
+          $("ai-log").scrollTop = $("ai-log").scrollHeight;
+        }
+        aiHistory.push({ role: "assistant", content: reply });
+      } catch (err) {
+        bubble.textContent = "Something went wrong. Try asking again.";
+      }
+      aiBusy = false; $("ai-form").querySelector("button").disabled = false; input.focus();
+    })();
+  });
+  // =============================================
 
   try { if (sessionStorage.getItem("lockbox-open") === "1") unlock(); } catch (e) {}
 })();
