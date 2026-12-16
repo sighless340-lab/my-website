@@ -145,7 +145,7 @@
     <button id="btn-reload" title="Reload" aria-label="Reload">&#8635;</button>
     <button id="btn-home" title="Home" aria-label="Home">Home</button>
     <form id="address-form">
-      <input id="address" type="text" placeholder="Type a web address or search Wikipedia" aria-label="Address" autocomplete="off" spellcheck="false">
+      <input id="address" type="text" placeholder="Search DuckDuckGo or type a web address" aria-label="Address" autocomplete="off" spellcheck="false">
     </form>
     <button class="go" id="btn-go" title="Go">Go</button>
     <button id="btn-games" title="Games">Games</button>
@@ -175,17 +175,8 @@
   // This is the SHA-256 hash of the access code (default code: 12345).
   // To make your own: open README steps, or run in a terminal:  printf 'yourcode' | sha256sum
   var CODE_HASH = "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5";
-  // ---- PROXY (makes most sites load) ----
-  // Paste your Cloudflare Worker address here, e.g. "https://lockbox.yourname.workers.dev"
-  // Leave it empty to use the plain browser (Wikipedia-only search, many sites blocked).
-  var PROXY_URL = "";
-  var PROXY_TOKEN = "8856c8e8882c7243fc7b7810"; // must match the TOKEN variable in the Worker
-
-  var HOME_URL = PROXY_URL ? "https://html.duckduckgo.com/html/" : "https://en.wikipedia.org/wiki/Special:Random";
-  var SEARCH_URL = PROXY_URL ? "https://html.duckduckgo.com/html/?q=" : "https://en.wikipedia.org/w/index.php?search=";
-  function viaProxy(url) {
-    return PROXY_URL ? PROXY_URL.replace(/\/+$/, "") + "/?token=" + encodeURIComponent(PROXY_TOKEN) + "&url=" + encodeURIComponent(url) : url;
-  }
+  var HOME_URL = "https://en.wikipedia.org/wiki/Special:Random";
+  var SEARCH_URL = "https://duckduckgo.com/?q=";
 
   var $ = function (id) { return document.getElementById(id); };
   var lock = $("lock"), browser = $("browser"), frame = $("frame"),
@@ -227,14 +218,20 @@
 
   function toUrl(text) {
     text = text.trim();
-    if (!text) return null;
     if (/^https?:\/\//i.test(text)) return text;
     if (/^[^\s]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(text)) return "https://" + text;
-    return SEARCH_URL + encodeURIComponent(text);
+    return null;
+  }
+  function go(text) {
+    text = text.trim();
+    if (!text) return;
+    var u = toUrl(text);
+    if (u) navigate(u);
+    else window.open(SEARCH_URL + encodeURIComponent(text), "_blank", "noopener");
   }
 
   function show(url) {
-    frame.src = viaProxy(url); address.value = url; openTab.href = url;
+    frame.src = url; address.value = url; openTab.href = url;
     back.disabled = pos <= 0; fwd.disabled = pos >= stack.length - 1;
   }
   function navigate(url) {
@@ -242,9 +239,9 @@
   }
 
   $("address-form").addEventListener("submit", function (e) {
-    e.preventDefault(); var u = toUrl(address.value); if (u) navigate(u);
+    e.preventDefault(); go(address.value);
   });
-  $("btn-go").addEventListener("click", function () { var u = toUrl(address.value); if (u) navigate(u); });
+  $("btn-go").addEventListener("click", function () { go(address.value); });
   back.addEventListener("click", function () { if (pos > 0) { pos--; show(stack[pos]); } });
   fwd.addEventListener("click", function () { if (pos < stack.length - 1) { pos++; show(stack[pos]); } });
   $("btn-reload").addEventListener("click", function () { if (stack[pos]) { frame.src = "about:blank"; setTimeout(function () { show(stack[pos]); }, 30); } });
