@@ -75,7 +75,6 @@
   #note a { color: var(--cobalt); font-weight: 700; }
   @media (max-width: 560px) {
     #note { font-size: .8rem; }
-    #btn-home { display: none; }
   }
 
   /* ---------- Games ---------- */
@@ -148,6 +147,37 @@
   .c-sq.tgt.cap::after { inset: 6%; background: transparent; border: 4px solid rgba(17, 20, 43, .4); }
   .pc-w { color: #fff; text-shadow: -1px -1px 0 #11142b, 1px -1px 0 #11142b, -1px 1px 0 #11142b, 1px 1px 0 #11142b; }
   .pc-b { color: #11142b; }
+
+  .ai-opt { margin-top: 26px; padding-top: 20px; border-top: 2px solid var(--line); }
+  .ai-opt h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  #ai-key { width: 100%; font: inherit; padding: 11px 14px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  #ai-key:focus { border-color: var(--cobalt); }
+  .ai-opt-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  #ai-key-clear { background: #fff !important; color: var(--ink) !important; border-color: var(--line) !important; }
+  #ai-key-msg { margin-top: 10px; font-size: .95rem; color: #4a4f73; }
+  #ai-key-go, #ai-key-clear { font: inherit; font-weight: 700; padding: 9px 18px; border: 2px solid var(--cobalt); border-radius: 999px; background: var(--cobalt); color: #fff; cursor: pointer; }
+
+  /* ---------- Chat ---------- */
+  #chat { position: absolute; inset: 0; z-index: 5; background: var(--paper); overflow: auto; padding: 18px 14px 20px; display: flex; flex-direction: column; }
+  #chat .g-top { justify-content: space-between; max-width: 760px; width: 100%; margin: 0 auto 14px; }
+  #chat button { font: inherit; font-weight: 700; padding: 9px 18px; border: 2px solid var(--cobalt); border-radius: 999px; background: var(--cobalt); color: #fff; cursor: pointer; }
+  #chat .g-top button, #chat .chat-bar button, #chat-signup { background: #fff; color: var(--ink); border-color: var(--line); }
+  #chat-setup, #chat-loading, #chat-signin, #chat-room { max-width: 760px; width: 100%; margin: 0 auto; }
+  #chat-signin { max-width: 360px; display: flex; flex-direction: column; gap: 10px; }
+  #chat-signin h3 { margin: 0 0 4px; }
+  #chat-signin input, #chat-input { font: inherit; padding: 11px 14px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 0; }
+  #chat-signin input:focus, #chat-input:focus { border-color: var(--cobalt); outline: none; }
+  .chat-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #chat-err { min-height: 1.3em; color: var(--error); font-weight: 700; font-size: .95rem; }
+  #chat-room { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .chat-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 700; }
+  #chat-log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 12px; }
+  .chat-msg { max-width: 82%; padding: 8px 13px; border-radius: 14px; line-height: 1.4; word-break: break-word; background: #fff; border: 2px solid var(--line); align-self: flex-start; }
+  .chat-msg.me { align-self: flex-end; background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+  .chat-msg small { display: block; font-size: .75rem; opacity: .7; margin-bottom: 2px; }
+  #chat-form { display: flex; gap: 8px; }
+  #chat-input { flex: 1; border-radius: 999px; }
+  #chat button:disabled { opacity: .5; cursor: default; }
   @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
 </style>
 </head>
@@ -189,11 +219,11 @@
     <button id="btn-back" title="Back" aria-label="Back" disabled>&larr;</button>
     <button id="btn-fwd" title="Forward" aria-label="Forward" disabled>&rarr;</button>
     <button id="btn-reload" title="Reload" aria-label="Reload">&#8635;</button>
-    <button id="btn-home" title="Home" aria-label="Home">Home</button>
     <form id="address-form">
-      <input id="address" type="text" placeholder="Type a web address or search Wikipedia" aria-label="Address" autocomplete="off" spellcheck="false">
+      <input id="address" type="text" placeholder="Search Google or type a web address" aria-label="Address" autocomplete="off" spellcheck="false">
     </form>
-    <button class="go" id="btn-go" title="Go">Go</button>
+    <button id="btn-google" title="Open Google in a new tab">Google</button>
+    <button id="btn-chat" title="Chat">Chat</button>
     <button id="btn-ai" title="AI helper">AI</button>
     <button id="btn-games" title="Games">Games</button>
     <button id="btn-lock" title="Lock" aria-label="Lock">Lock</button>
@@ -221,10 +251,34 @@
         <p>This AI runs inside your own browser, so it is free and nothing you type is sent to a server. The first time, it downloads a small model (roughly 700 MB), which can take a few minutes. It needs a recent Chrome or Edge on a computer that supports WebGPU.</p>
         <button type="button" id="ai-load">Load the AI</button>
         <div id="ai-prog" role="status"></div>
+        <div class="ai-opt">
+          <h3>Want a smarter AI?</h3>
+          <p>Paste an Anthropic API key to use Claude, which is much better at explaining things. Get a key at console.anthropic.com. Using it costs a small amount of money, and the key is saved only in this browser.</p>
+          <input id="ai-key" type="password" placeholder="API key (starts with sk-ant-)" autocomplete="off" spellcheck="false" aria-label="API key">
+          <div class="ai-opt-btns"><button type="button" id="ai-key-go">Use smarter AI</button><button type="button" id="ai-key-clear">Remove saved key</button></div>
+          <div id="ai-key-msg" role="status"></div>
+        </div>
       </div>
       <div id="ai-chat" hidden>
         <div id="ai-log" aria-live="polite"></div>
         <form id="ai-form" autocomplete="off"><input id="ai-input" type="text" placeholder="Ask a question" aria-label="Your message"><button type="submit">Send</button></form>
+      </div>
+    </section>
+    <section id="chat" hidden aria-label="Chat">
+      <div class="g-top"><strong>Chat</strong><button type="button" id="chat-close">Back to browser</button></div>
+      <div id="chat-setup" hidden><p>Chat isn't set up yet. The site owner needs to connect it first.</p></div>
+      <div id="chat-loading" hidden><p>Connecting...</p></div>
+      <form id="chat-signin" hidden autocomplete="on">
+        <h3>Sign in to chat</h3>
+        <input id="chat-user" type="text" placeholder="Username" autocomplete="username" maxlength="20" aria-label="Username">
+        <input id="chat-pass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+        <div class="chat-row"><button type="submit">Sign in</button><button type="button" id="chat-signup" hidden>Create account</button></div>
+        <div id="chat-err" role="alert"></div>
+      </form>
+      <div id="chat-room" hidden>
+        <div class="chat-bar"><span id="chat-who"></span><button type="button" id="chat-out">Sign out</button></div>
+        <div id="chat-log" aria-live="polite"></div>
+        <form id="chat-form" autocomplete="off"><input id="chat-input" type="text" maxlength="300" placeholder="Type a message" aria-label="Message"><button type="submit">Send</button></form>
       </div>
     </section>
   </div>
@@ -240,7 +294,7 @@
   // To make your own: open README steps, or run in a terminal:  printf 'yourcode' | sha256sum
   var CODE_HASH = "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5";
   var HOME_URL = "https://en.wikipedia.org/wiki/Special:Random";
-  var SEARCH_URL = "https://en.wikipedia.org/w/index.php?search=";
+  var SEARCH_URL = "https://www.google.com/search?q=";
 
   var $ = function (id) { return document.getElementById(id); };
   var lock = $("lock"), browser = $("browser"), frame = $("frame"),
@@ -262,6 +316,7 @@
   function relock() {
     if (typeof closeGames === "function") closeGames();
     if (typeof closeAI === "function") closeAI();
+    if (typeof closeChat === "function") { closeChat(); chatSignOutOnLock(); }
     try { sessionStorage.removeItem("lockbox-open"); } catch (e) {}
     frame.src = "about:blank"; stack = []; pos = -1;
     browser.hidden = true; lock.hidden = false; document.title = "StudyNest | Flashcards, Study Guides & Practice Tests";
@@ -292,7 +347,7 @@
     if (!text) return;
     var u = toUrl(text);
     if (u) navigate(u);
-    else navigate(SEARCH_URL + encodeURIComponent(text));
+    else window.open(SEARCH_URL + encodeURIComponent(text), "_blank", "noopener");
   }
 
   function show(url) {
@@ -306,12 +361,11 @@
   $("address-form").addEventListener("submit", function (e) {
     e.preventDefault(); go(address.value);
   });
-  $("btn-go").addEventListener("click", function () { go(address.value); });
   back.addEventListener("click", function () { if (pos > 0) { pos--; show(stack[pos]); } });
   fwd.addEventListener("click", function () { if (pos < stack.length - 1) { pos++; show(stack[pos]); } });
   $("btn-reload").addEventListener("click", function () { if (stack[pos]) { frame.src = "about:blank"; setTimeout(function () { show(stack[pos]); }, 30); } });
-  $("btn-home").addEventListener("click", function () { navigate(HOME_URL); });
   $("btn-lock").addEventListener("click", relock);
+  $("btn-google").addEventListener("click", function () { window.open("https://www.google.com", "_blank", "noopener"); });
 
 
   // ================= GAMES =================
@@ -916,7 +970,7 @@
     if (stopGame) { stopGame(); stopGame = null; }
     gBody.innerHTML = "";
   }
-  $("btn-games").addEventListener("click", function () { if (gamesEl.hidden) { if (typeof closeAI === "function") closeAI(); gamesEl.hidden = false; startGame(curGame); } else closeGames(); });
+  $("btn-games").addEventListener("click", function () { if (gamesEl.hidden) { if (typeof closeAI === "function") closeAI(); if (typeof closeChat === "function") closeChat(); gamesEl.hidden = false; startGame(curGame); } else closeGames(); });
   $("g-close").addEventListener("click", closeGames);
   document.querySelectorAll(".g-tabs button").forEach(function (b) {
     b.addEventListener("click", function () { startGame(b.getAttribute("data-game")); });
@@ -926,14 +980,17 @@
 
   // ================= AI HELPER =================
   var aiEl = $("ai"), aiEngine = null, aiBusy = false;
-  var aiHistory = [{ role: "system", content: "You are a friendly, clear study helper. Explain things simply, give short examples, and keep answers concise. If you are unsure, say so." }];
+  var AI_MODEL = "claude-haiku-5-5"; // change to "claude-sonnet-5-5" for smarter (and pricier) answers
+  var aiMode = null, aiKey = "";
+  try { aiKey = localStorage.getItem("lockbox-ai-key") || ""; } catch (e) {}
+  var aiHistory = [{ role: "system", content: "You are a friendly, encouraging study helper for a middle-school student (grades 6 to 8). Explain things simply with short examples, keep answers concise, and keep everything age-appropriate. When asked to do homework, help the student understand it step by step instead of only giving the final answer. If you are unsure, say so. If a topic is not safe for a kid, gently say you can't help with that and suggest talking to a parent or teacher." }];
   function closeAI() { aiEl.hidden = true; }
   function aiAdd(cls, text) {
     var d = document.createElement("div"); d.className = "ai-msg " + cls; d.textContent = text;
     var log = $("ai-log"); log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
   }
   $("btn-ai").addEventListener("click", function () {
-    if (aiEl.hidden) { closeGames(); aiEl.hidden = false; } else closeAI();
+    if (aiEl.hidden) { closeGames(); closeChat(); aiEl.hidden = false; } else closeAI();
   });
   $("ai-close").addEventListener("click", closeAI);
   $("ai-load").addEventListener("click", function () {
@@ -948,7 +1005,7 @@
         initProgressCallback: function (r) { prog.textContent = r.text; }
       });
     }).then(function (e) {
-      aiEngine = e; $("ai-setup").hidden = true; $("ai-chat").hidden = false;
+      aiEngine = e; aiMode = "local"; $("ai-setup").hidden = true; $("ai-chat").hidden = false;
       aiAdd("bot", "Hi! I'm your study helper. Ask me about any topic, or ask me to quiz you.");
       $("ai-input").focus();
     }).catch(function (err) {
@@ -956,30 +1013,151 @@
       btn.disabled = false;
     });
   });
+
+  var keyMsg = $("ai-key-msg");
+  if (aiKey) { $("ai-key").placeholder = "Saved key found. Leave blank to use it."; }
+  $("ai-key-go").addEventListener("click", function () {
+    var typed = $("ai-key").value.trim();
+    if (typed) { aiKey = typed; try { localStorage.setItem("lockbox-ai-key", aiKey); } catch (e) {} }
+    if (!aiKey) { keyMsg.textContent = "Paste an API key first."; return; }
+    $("ai-key").value = ""; aiMode = "cloud"; $("ai-setup").hidden = true; $("ai-chat").hidden = false;
+    if (!$("ai-log").children.length) aiAdd("bot", "Hi! I'm your study helper. Ask me about any topic, or ask me to quiz you.");
+    $("ai-input").focus();
+  });
+  $("ai-key-clear").addEventListener("click", function () {
+    aiKey = ""; try { localStorage.removeItem("lockbox-ai-key"); } catch (e) {}
+    $("ai-key").value = ""; $("ai-key").placeholder = "API key (starts with sk-ant-)"; keyMsg.textContent = "Saved key removed.";
+  });
   $("ai-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var input = $("ai-input"), text = input.value.trim();
-    if (!text || !aiEngine || aiBusy) return;
+    if (!text || !aiMode || aiBusy) return;
     input.value = ""; aiBusy = true; $("ai-form").querySelector("button").disabled = true;
     aiAdd("me", text); aiHistory.push({ role: "user", content: text });
     var bubble = aiAdd("bot", "...");
     (async function () {
       var reply = "";
       try {
-        var stream = await aiEngine.chat.completions.create({ messages: aiHistory, stream: true, max_tokens: 600 });
-        for await (var chunk of stream) {
-          reply += (chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content) || "";
-          bubble.textContent = reply || "...";
-          $("ai-log").scrollTop = $("ai-log").scrollHeight;
+        if (aiMode === "cloud") {
+          var resp = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-api-key": aiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+            body: JSON.stringify({ model: AI_MODEL, max_tokens: 700, system: aiHistory[0].content, messages: aiHistory.slice(1) })
+          });
+          var data = await resp.json();
+          if (!resp.ok) throw new Error(resp.status === 401 ? "That API key didn't work. Check it and try again." : ((data && data.error && data.error.message) || "The AI service had a problem."));
+          reply = (data.content || []).map(function (blk) { return blk.text || ""; }).join("");
+          bubble.textContent = reply || "(no answer)";
+        } else {
+          var stream = await aiEngine.chat.completions.create({ messages: aiHistory, stream: true, max_tokens: 600 });
+          for await (var chunk of stream) {
+            reply += (chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content) || "";
+            bubble.textContent = reply || "...";
+            $("ai-log").scrollTop = $("ai-log").scrollHeight;
+          }
         }
         aiHistory.push({ role: "assistant", content: reply });
       } catch (err) {
-        bubble.textContent = "Something went wrong. Try asking again.";
+        aiHistory.pop();
+        bubble.textContent = (aiMode === "cloud" && err && err.message) ? err.message : "Something went wrong. Try asking again.";
       }
       aiBusy = false; $("ai-form").querySelector("button").disabled = false; input.focus();
     })();
   });
   // =============================================
+
+
+  // ================= CHAT (Firebase) =================
+  // SETUP: paste your Firebase web-app config between the braces below, e.g.
+  //   var FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+  var FIREBASE_CONFIG = null;
+  // Keep false so only accounts YOU create in the Firebase console can chat.
+  var CHAT_ALLOW_SIGNUP = false;
+
+  var chatEl = $("chat"), fb = null, chatUnsub = null, chatLastSend = 0, chatInit = false;
+  var CHAT_DOMAIN = "@chat.lockbox.app";
+  function chatView(name) {
+    ["chat-setup", "chat-loading", "chat-signin", "chat-room"].forEach(function (id) { $(id).hidden = id !== name; });
+  }
+  function closeChat() { chatEl.hidden = true; }
+  function chatErr(msg) { $("chat-err").textContent = msg || ""; }
+  function chatName(user) { return (user.email || "").split("@")[0]; }
+  function chatClean(u) { return (u || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); }
+
+  function chatBoot() {
+    if (chatInit) return; chatInit = true;
+    if (!FIREBASE_CONFIG) { chatView("chat-setup"); return; }
+    chatView("chat-loading");
+    var base = "https://www.gstatic.com/firebasejs/10.12.2/";
+    Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]).then(function (m) {
+      var app = m[0].initializeApp(FIREBASE_CONFIG);
+      fb = { au: m[1], fs: m[2], a: m[1].getAuth(app), db: m[2].getFirestore(app) };
+      $("chat-signup").hidden = !CHAT_ALLOW_SIGNUP;
+      fb.au.onAuthStateChanged(fb.a, chatAuth);
+    }).catch(function () {
+      chatInit = false; chatView("chat-setup");
+      $("chat-setup").firstElementChild.textContent = "Couldn't connect to chat. Check your internet and try again.";
+    });
+  }
+
+  function chatAuth(user) {
+    if (chatUnsub) { chatUnsub(); chatUnsub = null; }
+    if (!user) { chatView("chat-signin"); return; }
+    $("chat-who").textContent = "Signed in as " + chatName(user);
+    chatView("chat-room");
+    var q = fb.fs.query(fb.fs.collection(fb.db, "messages"), fb.fs.orderBy("t", "desc"), fb.fs.limit(100));
+    chatUnsub = fb.fs.onSnapshot(q, function (snap) {
+      var rows = [];
+      snap.forEach(function (d) { rows.push(d.data({ serverTimestamps: "estimate" })); });
+      rows.reverse();
+      var log = $("chat-log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+      log.innerHTML = "";
+      rows.forEach(function (r) {
+        var d = document.createElement("div"); d.className = "chat-msg" + (r.uid === user.uid ? " me" : "");
+        var small = document.createElement("small");
+        var when = r.t && r.t.toDate ? r.t.toDate().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+        small.textContent = (r.name || "?") + (when ? " - " + when : "");
+        var body = document.createElement("span"); body.textContent = r.text || "";
+        d.appendChild(small); d.appendChild(body); log.appendChild(d);
+      });
+      if (atEnd || !rows.length) log.scrollTop = log.scrollHeight;
+    }, function () {
+      var log = $("chat-log"); log.textContent = "Couldn't load messages. Ask the site owner to check the chat setup.";
+    });
+  }
+
+  function chatSignIn(create) {
+    var u = chatClean($("chat-user").value), pw = $("chat-pass").value;
+    if (u.length < 3) { chatErr("Username needs at least 3 letters or numbers."); return; }
+    if (pw.length < 6) { chatErr("Password needs at least 6 characters."); return; }
+    chatErr("");
+    var p = create ? fb.au.createUserWithEmailAndPassword(fb.a, u + CHAT_DOMAIN, pw) : fb.au.signInWithEmailAndPassword(fb.a, u + CHAT_DOMAIN, pw);
+    p.then(function () { $("chat-pass").value = ""; }).catch(function (e) {
+      var c = (e && e.code) || "";
+      chatErr(c === "auth/email-already-in-use" ? "That username is taken." :
+              c === "auth/too-many-requests" ? "Too many tries. Wait a bit and try again." :
+              create ? "Couldn't create the account." : "Wrong username or password.");
+    });
+  }
+
+  $("btn-chat").addEventListener("click", function () {
+    if (!chatEl.hidden) { closeChat(); return; }
+    closeGames(); closeAI(); chatEl.hidden = false; chatBoot();
+  });
+  $("chat-close").addEventListener("click", closeChat);
+  $("chat-signin").addEventListener("submit", function (e) { e.preventDefault(); if (fb) chatSignIn(false); });
+  $("chat-signup").addEventListener("click", function () { if (fb && CHAT_ALLOW_SIGNUP) chatSignIn(true); });
+  $("chat-out").addEventListener("click", function () { if (fb) fb.au.signOut(fb.a); });
+  $("chat-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = $("chat-input"), text = input.value.trim(), user = fb && fb.a.currentUser;
+    if (!text || !user || Date.now() - chatLastSend < 1000) return;
+    chatLastSend = Date.now(); input.value = "";
+    fb.fs.addDoc(fb.fs.collection(fb.db, "messages"), { uid: user.uid, name: chatName(user), text: text.slice(0, 300), t: fb.fs.serverTimestamp() })
+      .catch(function () { input.value = text; });
+  });
+  function chatSignOutOnLock() { if (fb && fb.a.currentUser) fb.au.signOut(fb.a); }
+  // =====================================================
 
   try { if (sessionStorage.getItem("lockbox-open") === "1") unlock(); } catch (e) {}
 })();
